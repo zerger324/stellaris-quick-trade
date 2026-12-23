@@ -1,0 +1,52 @@
+guiTypes = {
+ containerWindowType = {
+  name = "qt_window"
+  orientation = center origo = center moveable = yes clipping = yes
+  size = { width = 1100 height = 876 }
+  background = { name = "background" quadTextureSprite = "GFX_qt_window" }
+  # Required host bindings. The engine rewrites heading; our title has its own key.
+  instantTextBoxType = { name = "heading" position = { x = -2000 y = 0 } maxWidth = 1 maxHeight = 1 font = "cg_16b" }
+  buttonType = { name = "focus_button" position = { x = -2000 y = 0 } quadTextureSprite = "GFX_fleetview_focus" }
+  buttonType = { name = "tts_button" position = { x = -2000 y = 0 } quadTextureSprite = "GFX_button_tts_start" }
+  buttonType = { name = "alien_message_background" position = { x = -2000 y = 0 } quadTextureSprite = "GFX_qt_blank" }
+  # The engine resets this slider even when the message is off screen.
+  instantTextBoxType = { name = "alien_message" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 465 maxHeight = 220 format = left scrollbartype = "standardtext_slider" }
+  buttonType = { name = "confirm_button" position = { x = -2000 y = 0 } quadTextureSprite = "GFX_qt_blank" }
+  containerWindowType = { name = "portrait_background" position = { x = -2000 y = 0 } size = { width = 1 height = 1 } clipping = yes
+   iconType = { name = "event_picture" spriteType = "GFX_diplomacy_portrait_frame" }
+   iconType = { name = "portrait" spriteType = "GFX_portrait_character" }
+  }
+  containerWindowType = { name = "portrait" position = { x = -2000 y = 0 } size = { width = 1 height = 1 } clipping = yes
+   iconType = { name = "portrait" spriteType = "GFX_portrait_gamesetup_mask" }
+  }
+  iconType = { name = "empire_info_bg" position = { x = -2000 y = 0 } spriteType = "GFX_diplomacy_dark_fade_bg" }
+  instantTextBoxType = { name = "empire_name" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+  instantTextBoxType = { name = "empire_government_type" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+  instantTextBoxType = { name = "empire_personality_type" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+  overlappingElementsBoxType = { name = "empire_ethics_icons" position = { x = -2000 y = 0 } size = { x = 1 y = 1 } }
+  buttonType = { name = "empire_flag" position = { x = -2000 y = 0 } quadTextureSprite = "GFX_empire_flag_64" }
+  containerWindowType = { name = "leader_details" position = { x = -2000 y = 0 } size = { width = 1 height = 1 } clipping = yes
+   containerWindowType = { name = "leader_traits_box" size = { width = 1 height = 1 } }
+   instantTextBoxType = { name = "empire_traits_label" font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+   instantTextBoxType = { name = "leader_traits_label" font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+   overlappingElementsBoxType = { name = "leader_traits" size = { x = 1 y = 1 } }
+   instantTextBoxType = { name = "leader_name" font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+   instantTextBoxType = { name = "leader_species" font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+  }
+  containerWindowType = { name = "opinion_window" position = { x = -2000 y = 0 } size = { width = 1 height = 1 } clipping = yes
+   background = { name = "opinion_bg" quadTextureSprite = "GFX_qt_blank" }
+   iconType = { name = "their_opinion_icon" spriteType = "GFX_diplomacy_opinion" }
+   instantTextBoxType = { name = "their_opinion" font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+  }
+  # QT_FIXED
+  buttonType = { name = "close" position = { x = 1056 y = 12 } quadTextureSprite = "GFX_main_close_button" clicksound = "back_click" }
+  containerWindowType = {
+   name = "EVENT_DIPLO" position = { x = 26 y = 533 } size = { width = 1048 height = 324 }
+   instantTextBoxType = { name = "action_title" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+   instantTextBoxType = { name = "action_desc" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
+   listboxType = { name = "option_list" position = { x = 0 y = 0 } size = { x = 1048 y = 324 } backGround = "" spacing = 0 scrollbartype = "standardlistbox_slider" borderSize = { x = 0 y = 0 } }
+  }
+  # QT_OVERLAY
+ }
+ # QT_ROWS
+}
