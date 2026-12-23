@@ -7,7 +7,7 @@ def english(zh, b):
     en.update(qt_title='Quick Trade', qt_heading='Quick Trade', qt_refresh='Refresh',
               qt_next='More', qt_first='First', qt_ui_more='More', qt_ui_home='First',
               qt_ui_notice0='No matching empires', qt_ui_notice1='Insufficient resources',
-              qt_ui_notice2='Nomads cannot offer Energy Credits', qt_ui_notice3='Resource unavailable',
+              qt_ui_notice2='Nomads cannot offer Energy Credits or Minerals', qt_ui_notice3='Resource unavailable',
               qt_locate='Go to System', qt_capital='Go to Capital', qt_card_once='Instant',
               qt_card_Period='Monthly · [Root.qt_contact_years] years', qt_sign='Sign Monthly Deal',
               qt_invalid='Offer expired', qt_recheck='No trade was made. Check the offer again.',
@@ -22,7 +22,9 @@ def english(zh, b):
               qt_mc_close='Close',qt_mc_back='Back to list',qt_mc_detail='Monthly Deal · [Root.qt_mc_view_id]',
               qt_mc_report='Monthly Settlement',
               qt_mc_report_desc=r'Completed: [Root.qt_mc_end0]\nStopped: [Root.qt_mc_end1]\nInsufficient resources: [Root.qt_mc_end2]\nStorage full: [Root.qt_mc_end3]')
+    en.update(qt_rel_plus=' (+',qt_rel_open=' (')
     for k in zh:
+        if '[QtRelOpen' in zh[k]:en[k]=zh[k].replace('）',')')
         if k.startswith('qt_mc_row') or k=='qt_mc_body':
             en[k]=(zh[k].replace('对方已消失','Empire no longer exists').replace('剩余 ','')
                    .replace(' 期',' payments left').replace('每月提供：','Monthly offer: ')
@@ -35,7 +37,7 @@ def english(zh, b):
     for side in 'gr':
         for r in b.RES:
             key=f'qt_ui_{side}_{r}_v1'
-            en[key]=zh[key].replace('不可用','N/A')
+            en[key]=zh[key].replace('无市价','No price')
     for field,label in [('sell','Market sale'),('buy','Market cost'),('net','Difference')]:
         key='qt_ui_'+field
         en[key]=label+'    '+zh[key].split('    ',1)[1]

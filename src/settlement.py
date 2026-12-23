@@ -61,8 +61,6 @@ def lifecycle(b):
     same += ck('changed','=',0) + ck('monthly','=','qt_contact_monthly') + ck('years','=','qt_contact_years')
     same += block('OR', ''.join(ck('years','=',n) for n in (10,20,30)))
     same += block('OR',ck('monthly','=',0)+ck('monthly','=',1))
-    same += 'NOT = { AND = { from = { is_nomadic = yes } '+ck('r_energy','>',0)+' } } '
-    same += 'NOT = { AND = { from = { is_wilderness_empire = yes } OR = { '+ck('g_consumer_goods','>',0)+ck('r_consumer_goods','>',0)+' } } } '
     copy = ''
     for r in b.RES:
         same += block('OR',ck('g_'+r,'=',0)+ck('r_'+r,'=',0))
@@ -75,7 +73,7 @@ def lifecycle(b):
     verify = 'save_event_target_as = qt_viewer\n'+op('ready',0)+op('reason',1)
     bind = 'from = { save_event_target_as = qt_ai }\n'
     bind += op('saved_count','qt_count')+'qt_market = yes\n'+op('count','qt_saved_count')
-    eval_ok = ck('error','=',0)+ck('sumg','>',0)+ck('sumr','=','qt_contact_sumr')
+    eval_ok = 'qt_offer_allowed = yes\n'+ck('error','=',0)+ck('sumg','>',0)+ck('sumr','=','qt_contact_sumr')
     price = 'qt_evaluate = yes\n'
     match = ck('ok','=',1)+''.join(ck(k,'=','qt_contact_'+k) for k in ('gets','gives','score'))
     single = copy+'qt_spot_check = yes\n'+op('reason',3)+cond(ck('pay_ok','=',1),op('ready',1))

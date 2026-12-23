@@ -53,6 +53,6 @@ python -B scripts/manage.py install --target uiod
 python -B scripts/manage.py release
 ```
 
-发行前同步版本号、[更新日志](../CHANGELOG.md)和玩家说明。检查 `releases/0.4.0/` 下的 `quick_trade-0.4.0.zip`、`quick_trade_uiod-0.4.0.zip` 与 `source-0.4.0.zip`。前两个是独立模组，最后一个是源码快照，不用于游戏安装。
+发行前同步版本号、[更新日志](../CHANGELOG.md)和玩家说明。检查 `releases/<版本>/` 下的 `quick_trade-<版本>.zip`、`quick_trade_uiod-<版本>.zip` 与 `source-<版本>.zip`。前两个是独立模组，最后一个是源码快照，不用于游戏安装。
 
 工坊每次只提交所选模组目录，不上传整个工程、外部本机入口或源码快照。核对名称、依赖和封面，分别使用中英文介绍。MIT 仅覆盖项目原创部分；涉及原版、UIOD 或其他第三方内容的分发需遵守相应许可。

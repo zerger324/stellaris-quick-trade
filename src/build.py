@@ -1,10 +1,10 @@
 """Offline builder. The installed mod requires only Stellaris."""
 from pathlib import Path
 import os, re, sys
-import paths, cover
+import paths, shutil
 import eligibility, formula
 BASE=paths.ROOT/'assets'
-VERSION='0.4.0'
+VERSION='0.4.4'
 LEVELS=('terrible','poor','neutral','good','excellent')
 VIEWER='event_target:qt_viewer'
 UIOD=os.environ.get('QUICK_TRADE_TARGET')=='uiod'
@@ -28,7 +28,7 @@ def var(k): return '[Root.qt_'+k+']'
 def ranking():
     # Stable insertion: shift only the occupied suffix. Slots are on the viewer;
     # country pointers are local to the event chain, never global flags.
-    fields='score gets gives gift relation ordinal'.split()
+    fields='score gets gives gift relation bilateral ordinal'.split()
     body=op('pos',1)
     for i in reversed(range(1,LIMIT+1)):
         shift=''
@@ -52,7 +52,7 @@ def scan():
             b=op('sum'+side,'qt_'+k,'change')
             if side=='g':
                 b+=cond(ck('monthly','=',0),f'export_resource_stockpile_to_variable = {{ resource = {r} variable = qt_have }} '+cond(ck('have','<','qt_'+k),op('error',1)))
-                if r=='energy': b+=cond('is_nomadic = yes',op('error',2))
+                if r in eligibility.NOMAD_SUPPLY: b+=cond('is_nomadic = yes',op('error',2))
             if r=='consumer_goods': b+=cond('is_wilderness_empire = yes',op('error',3))
             if r=='trade': b+=op(market,'qt_'+k,'change')
             else:
@@ -60,7 +60,12 @@ def scan():
                     return f'export_trigger_value_to_variable = {{ trigger = market_resource_price parameters = {{ resource = {r} amount = {amount} trade_type = {typ} }} variable = qt_quote }}\n'
                 quote=op('quote',0)+cond(ck('monthly','=',1),price(1)+op('quote','qt_'+k,'multiply'))+block('else',price('qt_'+k))
                 quote+=cond(ck('quote','>',0),op(market,'qt_quote','change'))+block('else',op('na_'+k,1))
-                b+=cond(f'is_on_market = {r} can_buy_on_market = {r}',quote)+block('else',op('na_'+k,1))
+                # The scoped country selects its domestic or Galactic market.
+                # Galactic listing alone says nothing about local availability.
+                access=f'can_buy_on_market = {r}'
+                if side=='g' and r in eligibility.NOMAD_SUPPLY:
+                    access+=' NOT = { is_nomadic = yes }'
+                b+=cond(access,quote)+block('else',op('na_'+k,1))
             s+=cond(ck(k,'>',0),b)
     s+='round_variable = qt_sell\nround_variable = qt_buy\n'
     s+=op('net','qt_sell')+op('net','qt_buy','subtract')
@@ -75,6 +80,10 @@ def scan():
     # can drop out of a consumer-goods quote without renumbering later empires.
     # Ask the engine for bilateral relations, not one empire's opinion.
     relation=op('relation',2)
+    # The diplomacy panel sums both opinions. Only the viewer stores the snapshot.
+    for trigger,key in [('opinion','bilateral'),('their_opinion','reciprocal')]:
+        relation+=f'export_trigger_value_to_variable = {{ trigger = {trigger} parameters = {{ who = event_target:qt_ai }} variable = qt_{key} }}\n'
+    relation+=op('bilateral','qt_reciprocal','change')+'round_variable = qt_bilateral\n'
     for index,level in enumerate(LEVELS):
         if level!='neutral':
             relation+=cond('opinion_level = { who = event_target:qt_ai level = '+level+' }',op('relation',index))
@@ -82,12 +91,10 @@ def scan():
     for r in RES:
         calc+=cond('OR = { '+ck('g_'+r,'>',0)+ck('r_'+r,'>',0)+' }',f'clear_variable = qt_d_{r}')
     gate=ck('sumg','>',0)+ck('error','=',0)
-    excluded='AND = { is_wilderness_empire = yes '+VIEWER+' = { OR = { '+ck('g_consumer_goods','>',0)+ck('r_consumer_goods','>',0)+' } } }'
-    excluded+=block('AND','is_nomadic = yes '+block(VIEWER,ck('r_energy','>',0)))
     candidates='limit = { qt_eligible = yes }\n'+block(VIEWER,op('ordinal',1,'change'))
     import live
     candidates+=live.check_identity(sys.modules[__name__])
-    candidates+=cond(block('NOT',excluded),'save_event_target_as = qt_ai\n'+block(VIEWER,calc))
+    candidates+='save_event_target_as = qt_ai\n'+block(VIEWER,cond('qt_offer_allowed = yes',calc))
     s+=cond(gate,block('every_country',candidates))
     return market_effect+block('qt_first',op('after',1001)+op('last',0)+op('page',1))+block('qt_clear',clear)+block('qt_init',cond('NOT = { is_variable_set = qt_monthly }',init+'qt_clear = yes qt_first = yes'))+block('qt_scan',s)+ranking()
 
@@ -107,7 +114,7 @@ def market():
 def headers():
     sections={'qt_events':'Panel, offer, settings and contract events', 'qt_open':'Market tab action',
         'qt_contracts':'Monthly contract settlement', 'qt_monthly':'Monthly contracts',
-        'qt_eligibility':'Diplomatic eligibility', 'qt_window':'Trade panel', 'qt_skin':'Sprites',
+        'qt_eligibility':'Diplomatic eligibility', 'qt_offer':'Bilateral resource eligibility', 'qt_window':'Trade panel', 'qt_skin':'Sprites',
         'qt_formula_values':'Resource weights','qt_formula_effects':'Offer valuation',
         'qt_panel':'Roster, ranking and pagination','qt_settle':'Offer validation and payment',
         'qt_settings':'Control panel edict','qt_ui_values':'Display values','qt_ui_loc':'Dynamic labels',
@@ -125,6 +132,7 @@ if __name__=='__main__':
     GAME=paths.game()
     MARKET_ROOT=paths.local(paths.cfg.get('uiod') or GAME.parents[1]/'workshop/content/281990/1623423360') if UIOD else GAME
     eligibility.generate(GAME,OUT,VIEWER);print(formula.generate(GAME,OUT,VIEWER))
+    save('common/scripted_triggers/qt_offer.txt',eligibility.resource_gate(sys.modules[__name__]))
     effects=scan()
     import live
     effects+=live.effects(sys.modules[__name__])
@@ -132,9 +140,9 @@ if __name__=='__main__':
     save('common/scripted_effects/qt_panel.txt',effects);market()
     import panel
     panel.generate(sys.modules[__name__])
-    name='Quick Trade | 快速交易'+(' (UIOD)' if UIOD else '')
+    name='Quick Trade | 快速交易'+(' (UI Overhaul Dynamic)' if UIOD else '')
     meta=f'name="{name}"\nversion="{VERSION}"\nsupported_version="v4.6.*"\ntags={{ "Diplomacy" "Economy" "Utilities" }}\npicture="thumbnail.png"\n'
     if UIOD:meta+='dependencies={ "UI Overhaul Dynamic" }\n'
     save('descriptor.mod',meta)
-    cover.generate(OUT/'thumbnail.png',UIOD)
+    shutil.copyfile(BASE/'thumbnail.png',OUT/'thumbnail.png')
     headers()

@@ -66,6 +66,44 @@ def _action_conditions(common):
             raise ValueError(f'Unexpected syntax in {name}')
 
 
+NOMAD_SUPPLY = ('energy', 'minerals')
+SUBJECT_GROUPS = (('energy','minerals','food'), ('alloys','consumer_goods'),
+                  ('volatile_motes','exotic_gases','rare_crystals'))
+
+
+def resource_gate(b):
+    """Viewer scope. Both event targets must refer to the current quote."""
+    ai = 'event_target:qt_ai'
+    def involved(resources, sides='gr'):
+        return b.block('OR', '\n'.join(b.ck(side+'_'+r, '>', 0) for side in sides for r in resources))
+
+    blocked = b.block('AND', 'is_nomadic = yes\n'+involved(NOMAD_SUPPLY,'g'))
+    blocked += b.block('AND', b.block(ai,'is_nomadic = yes')+involved(NOMAD_SUPPLY,'r'))
+    blocked += b.block('AND', involved(('consumer_goods',))+
+                       b.block('OR','is_wilderness_empire = yes\n'+b.block(ai,'is_wilderness_empire = yes')))
+    # has_term_value compares discrete choices, not the signed resource rate.
+    # Read only the subject's outgoing tax / incoming subsidy, never the
+    # overlord's aggregate. Zero output across a whole group leaves no signal.
+    for subject, lord in ((b.VIEWER,ai),(ai,b.VIEWER)):
+        pair = b.block(subject,'exists = overlord\n'+b.block('overlord','is_same_value = '+lord))
+        groups = ''
+        for resources in SUBJECT_GROUPS:
+            flows = ''.join(b.block(trigger,f'resource = {r} category = {category} value > 0')
+                            for r in resources for trigger,category in (
+                                ('resource_expenses_compare','subject_tax'),
+                                ('resource_revenue_compare','overlord_subsidy')))
+            groups += b.block('AND',involved(resources)+b.block(subject,b.block('OR',flows)))
+        blocked += b.block('AND',pair+b.block('OR',groups))
+    lines = b.block('qt_offer_allowed',b.block('NOT',b.block('OR',blocked))).splitlines()
+    depth = 0
+    out = []
+    for line in filter(None,lines):
+        depth -= int(line == '}')
+        out.append('\t'*depth+line.rstrip())
+        depth += int(line.endswith('{'))
+    return '\n'.join(out)+'\n'
+
+
 def generate(game: pathlib.Path, out: pathlib.Path, viewer='root'):
     common = game / 'common'
     relations = sorted(name for path in (common / 'country_types').glob('*.txt')

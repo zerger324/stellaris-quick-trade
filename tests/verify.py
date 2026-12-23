@@ -17,6 +17,7 @@ def parse(s):
     return read()
 
 def fields(body):return {k:v for k,_,v in body}
+offer_gate=fields(parse(text('common/scripted_triggers/qt_offer.txt')))['qt_offer_allowed']
 fx={}
 for p in (OUT/'common/scripted_effects').glob('*.txt'):fx.update(fields(parse(text(p))))
 weights=fields(parse(text('common/script_values/qt_formula_values.txt')))
@@ -47,6 +48,12 @@ class Run:
     def scope(self,k):return self.root if k=='root' else self.targets[k.split(':')[1]]
     def test(self,ls,c,prev,join=all):
         def item(k,v):
+            if k=='qt_offer_allowed':return self.test(offer_gate,c,prev)==(v=='yes')
+            if k=='exists' and v=='overlord':return 'overlord' in c
+            if k=='overlord':return self.test(v,c['overlord'],c)
+            if k in ('resource_expenses_compare','resource_revenue_compare'):
+                d=fields(v);assert v[-1]==('value','>','0')
+                return c.get('budget',{}).get((k,d['category'],d['resource']),0)>0
             if k=='qt_panel_open':return c.get('panel_open',False)==(v=='yes')
             if k=='opinion_level':
                 assert c is self.p and fields(v)['who']=='event_target:qt_ai'
@@ -59,7 +66,7 @@ class Run:
             if k=='is_same_value':return self.targets.get(v.split(':')[1],self.names.get(v.split(':')[1])) is c
             if k in ('AND','OR'):return self.test(v,c,prev,any if k=='OR' else all)
             if k=='has_ai_personality':return c.get('persona')==v
-            if k in ('is_on_market','can_buy_on_market'):return v not in c.get('blocked_'+k,())
+            if k=='can_buy_on_market':return v not in c.get('blocked_'+k,())
             if k in ('qt_eligible','qt_relations'):return True
             if k in ('is_wilderness_empire','is_nomadic'):return c.get(k,False)
             if k=='root' or k.startswith('event_target:'):return self.test(v,self.scope(k),c)
@@ -96,7 +103,10 @@ class Run:
                 d=fields(v);name=d['variable'];r=d.get('resource') or fields(d.get('parameters',[])).get('resource');kind=k.split('_')[2]
                 if k=='export_modifier_to_variable':c[name]=D(0)
                 elif k=='export_trigger_value_to_variable':
-                    if d['trigger']=='resource_revenue_compare':c[name]=D(c.get('rev_'+r,0))
+                    if d['trigger'] in ('opinion','their_opinion'):
+                        assert c is self.p and fields(d['parameters'])=={'who':'event_target:qt_ai'}
+                        c[name]=D(self.targets['qt_ai'].get(d['trigger'],0))
+                    elif d['trigger']=='resource_revenue_compare':c[name]=D(c.get('rev_'+r,0))
                     else:
                         args=fields(d['parameters']); qty=self.val(args['amount'],c,prev)
                         c[name]=qty*D(c.get(args['trade_type']+'_'+r,1)) + (1 if qty>1 else 0)
@@ -110,11 +120,40 @@ class Run:
     def scan(self,ai,**kw):
         self.p.update(kw);self.ai=ai;self.run(fx['qt_scan']);assert all(not any(k.startswith('qt_') for k in a) for a in ai);return self.p
 
+def check_restrictions():
+    for monthly in (0,1):
+        for resource in ('energy','minerals'):
+            for seller in ('g','r'):
+                for nomad in ('g','r'):
+                    r=Run();a={'rev_'+resource:100,'rev_alloys':100}
+                    (r.p if nomad=='g' else a)['is_nomadic']=True
+                    q=r.scan([a],qt_monthly=monthly,**{'qt_'+seller+'_'+resource:1,
+                        'qt_'+('r' if seller=='g' else 'g')+'_alloys':1})
+                    assert q['qt_count']==int(seller!=nomad)
+                    assert q['qt_error']==(2 if seller==nomad=='g' else 0)
+        for group in (('energy','minerals','food'),('consumer_goods','alloys'),('rare_crystals','volatile_motes','exotic_gases')):
+            for flow in (('resource_expenses_compare','subject_tax'),('resource_revenue_compare','overlord_subsidy')):
+                for player_subject in (False,True):
+                    for side in ('g','r'):
+                        for resource in group:
+                            r=Run();a={'rev_'+resource:100};other={'rev_'+resource:100}
+                            subject,lord=(r.p,a) if player_subject else (a,r.p)
+                            subject['overlord']=lord;key=(*flow,group[0]);subject['budget']={key:1}
+                            draft={'qt_g_trade':100,'qt_'+side+'_'+resource:1,'qt_monthly':monthly}
+                            q=r.scan([a,other],**draft)
+                            assert q['qt_count']==1 and r.targets['qt_row1'] is other
+                            assert r.scan([a],qt_monthly=monthly,**{'qt_'+side+'_'+resource:0})['qt_count']==1
+                            subject['budget'][key]=0
+                            assert r.scan([a],**draft)['qt_count']==1
+    print('OK: directional nomad offers, bilateral tax and subsidy groups, zero and unrelated partners')
+
+check_restrictions()
+
 def check_ui_values():
     r=Run();foreign={'id':'diplomacy_target'}
     expected={f'qt_text_{s}_{res}' for res in RES for s in 'gr'}
     expected.update('qt_text_'+key for key in ('sell','buy','net'))
-    expected.update(f'qt_text_score{n}' for n in range(1,LIMIT+1))
+    expected.update(f'qt_text_{field}{n}' for n in range(1,LIMIT+1) for field in ('score','bilateral'))
     assert ui_values.keys()==expected
     for value in expected:
         key=value.replace('qt_text_','qt_',1)
@@ -170,12 +209,13 @@ check_edit_sequence()
 print('OK: gift ↔ exchange, both input orders, full delivery and stable candidate identities')
 assert quote(qt_g_trade=0,qt_g_food=100,qt_g_volatile_motes=100,qt_g_exotic_gases=100,qt_r_alloys=0,qt_r_food=1000)['qt_count']==1
 # Populate every weight and check the adjacent cutoff values for equal scores.
-r=Run();a=[{'rev_trade':i%11*10,'id':i,'level':LEVELS[i%5]} for i in range(77)];random.Random(4).shuffle(a);order=[]
+r=Run();a=[{'rev_trade':i%11*10,'id':i,'level':LEVELS[i%5],'opinion':i*3,'their_opinion':-i-40} for i in range(77)];random.Random(4).shuffle(a);order=[]
 for page in range(20):
     q=r.scan(a,qt_g_trade=600,qt_r_alloys=100)
     for j in range(1,min(int(q['qt_count']),LIMIT)+1):
         peer=r.targets[f'qt_row{j}']
         assert q[f'qt_relation{j}']==LEVELS.index(peer['level'])
+        assert q[f'qt_bilateral{j}']==peer['id']*2-40
         order.append((peer['id'],q['qt_score'+str(j)]))
     if q['qt_count']<=LIMIT:break
     q.update(qt_last=q[f'qt_ordinal{LIMIT}'],qt_after=q[f'qt_score{LIMIT}'])
@@ -267,11 +307,29 @@ assert quote(qt_g_trade=0,qt_r_alloys=0)['qt_count']==0
 assert quote(qt_r_alloys=0,qt_monthly=1,qt_years=10,qt_g_trade=2)['qt_gift1']==19
 for yrs in (10,20,30):
     row=quote({'rev_alloys':100,'rev_sr_zro':20},qt_g_food=5,qt_g_minerals=2,qt_r_sr_zro=2,qt_monthly=1,qt_years=yrs,
-              blocked_is_on_market={'minerals'},blocked_can_buy_on_market={'sr_zro'},
+              blocked_can_buy_on_market={'minerals','sr_zro'},
               market_sell_food=3,market_buy_alloys=5)
     assert (row['qt_sell'],row['qt_buy'],row['qt_net'])==(135,40,95)
     assert row['qt_na_g_minerals']==row['qt_na_r_sr_zro']==1 and row['qt_count']==1
 assert quote(qt_g_trade=1,market_buy_alloys=5)['qt_net']==-40
+assert 'is_on_market' not in str(fx['qt_market'])
+assert '无市价' in loc and 'No price' in text('localisation/english/qt_l_english.yml')
+# Change only the player's market, keeping the same draft and partner. The
+# simulated whole-order quote includes a one-unit adjustment, unlike monthly.
+session=Run();peer={'market_sell_alloys':99,'market_buy_food':99}
+q=session.scan([peer],qt_g_alloys=1000,market_sell_alloys=2)
+assert q['qt_sell']==2001 and not q['qt_na_g_alloys'] and q['qt_count']==1
+q=session.scan([peer],qt_r_food=10,market_buy_food=3,blocked_can_buy_on_market={'food'})
+assert q['qt_na_r_food'] and q['qt_buy']==0 and q['qt_sell']==2001
+old_score=q['qt_score1']
+q=session.scan([peer],market_sell_alloys=3,market_buy_food=4,blocked_can_buy_on_market=set())
+assert (q['qt_sell'],q['qt_buy'],q['qt_net'])==(3001,41,2960)
+assert not q['qt_na_r_food'] and q['qt_score1']==old_score
+q=session.scan([peer],qt_monthly=1,qt_years=20)
+assert (q['qt_sell'],q['qt_buy'])==(3000,40)
+q=session.scan([peer],market_sell_alloys=0)
+assert q['qt_na_g_alloys'] and q['qt_sell']==0 and q['qt_buy']==40
+print('OK: domestic 1000 alloys, current-country market transition, unavailable prices and monthly quotes')
 assert not re.search('性格|仓储|稀释|意愿|已排除|上限|名义增量|波动|计入|系数|权重|衰减',loc)
 assert ('x = 1048 y = 49' if PROBE else 'x = 1048 y = 324') in g and 'standardlistbox_slider' in g
 assert re.search(r'name = "alien_message"[^\n]*scrollbartype = "standardtext_slider"',g)
@@ -279,6 +337,8 @@ assert not re.search(r'\bbase\s*=\s*value:',text('common/script_values/qt_formul
 assert {k for k in fx if not k.startswith(('qt_mc_','qt_contract_'))} - {'qt_prepare','qt_commit','qt_validate','qt_payment_check','qt_spot_check','qt_payment_apply','qt_release','qt_reward'}=={'qt_evaluate','qt_market','qt_scan','qt_init','qt_clear','qt_first','qt_insert'} | ({'qt_roster','qt_edit'} if LIVE else set()) | ({'qt_requote','qt_copy_draft'} if PROBE else set())
 assert text('common/scripted_effects/qt_formula_effects.txt').splitlines()[1]=='qt_evaluate = {'
 meta=text('descriptor.mod');market=text('interface/market_view.gui')
+assert (OUT/'thumbnail.png').read_bytes()==(paths.ROOT/'assets/thumbnail.png').read_bytes()
+assert meta.splitlines()[0]=='name="Quick Trade | 快速交易'+(' (UI Overhaul Dynamic)' if UIOD else '')+'"'
 assert f'version="{VERSION}"' in meta and 'picture="thumbnail.png"' in meta and (OUT/'thumbnail.png').is_file()
 assert ('dependencies=' in meta)==UIOD and ('UI Overhaul Dynamic' in meta)==UIOD
 assert market.count('"qt_tab"')==market.count('effect = "qt_open"')==1
@@ -448,6 +508,17 @@ if LIVE:
         assert w.names['quick_trade_b2_n1'] is ai[-1] and v.names['quick_trade_b1_n1'] is ai[0]
         w.ai=ai;w.run(fx['qt_roster']);w.trace=['opened']
     bindings={fields(x)['name']:x for _,_,x in parse(text('common/scripted_loc/qt_ui_loc.txt'))}
+    for n in range(1,LIMIT+1):
+        sign=fields(bindings[f'QtRelOpen{n}']);rule=fields(sign['text'])
+        for ours,theirs,expected in [(65,-25,'（+40）'),(-55,35,'（-20）'),(17,-17,'（0）'),(328,447,'（+775）')]:
+            case=Run();case.scan([{'opinion':ours,'their_opinion':theirs}],qt_g_trade=100)
+            case.p[f'qt_bilateral{n}']=case.p['qt_bilateral1']
+            token=rule['localization_key'] if case.test(rule['trigger'],case.p,None) else sign['default']
+            opening=re.search(r' '+token+r':0 "([^"]+)"',loc)[1]
+            assert opening+str(int(case.val(f'value:qt_text_bilateral{n}',case.p,None)))+'）'==expected
+        for level in LEVELS:
+            assert f'qt_ui_row{n}{level}:0 "$OPINION_{level.upper()}$[QtRelOpen{n}][QtValue_bilateral{n}]）"' in loc
+    print('OK: bilateral opinion totals, signs, five levels and all 40 row bindings')
     def identities(v):
         assert v.p['qt_live']==1 and v.p['qt_dirty']==0
         names=[]
@@ -488,7 +559,7 @@ if LIVE:
             for index,identity in enumerate(actual,1):
                 slot=int(trial.p[f'qt_ordinal{index}'])
                 assert view[f'qt_ref{slot}']['id']==identity==manual.targets[f'qt_row{index}']['id']
-                for field in ('score','gets','gives','gift','relation'):
+                for field in ('score','gets','gives','gift','relation','bilateral'):
                     name=f'qt_{field}{index}'
                     assert trial.p[name]==manual.p[name]
         compare_edit('g_volatile_motes_add1000',0,list(range(5)))

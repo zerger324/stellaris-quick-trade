@@ -1,15 +1,14 @@
 # Quick Trade | 快速交易
 
-**0.4.0 · Stellaris v4.6.* · 简体中文 / English**
+**0.4.4 · Stellaris v4.6.* · 简体中文 / English**
 
 在市场输入一次资源提案，按贸易接受度比较各 AI 帝国，再点选帝国查看报价。默认仅查看，不会自动成交。
 
-## 游戏截图 / Screenshots
+## 原版界面实机截图 / Vanilla UI screenshots
 
 | 市场与报价排名 / Market | 交易明细 / Offer | 控制面板 / Settings |
 | --- | --- | --- |
-| *待补图 / Coming soon* | *待补图 / Coming soon* | *待补图 / Coming soon* |
-<!-- Replace the row above with images from docs/screenshots/{market,offer,settings}.png. -->
+| [![市场与报价排名 / Market](docs/screenshots/market.png)](docs/screenshots/market.png) | [![交易明细 / Offer](docs/screenshots/offer.png)](docs/screenshots/offer.png) | [![控制面板 / Settings](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 
 ## 安装与使用
 
@@ -17,8 +16,8 @@
 
 | 市场界面 | 模组与加载顺序 | 手动安装包 |
 | --- | --- | --- |
-| 原版 | Quick Trade \| 快速交易 | `quick_trade-0.4.0.zip` |
-| UIOD | UI Overhaul Dynamic → Quick Trade \| 快速交易 (UIOD) | `quick_trade_uiod-0.4.0.zip` |
+| 原版 | Quick Trade \| 快速交易 | `quick_trade-0.4.4.zip` |
+| UIOD | UI Overhaul Dynamic → Quick Trade \| 快速交易 (UI Overhaul Dynamic) | `quick_trade_uiod-0.4.4.zip` |
 
 手动安装时，将压缩包中的模组目录及同名 `.mod` 文件放入 `文档/Paradox Interactive/Stellaris/mod/`。其他改写 `interface/market_view.gui` 的模组可能冲突。升级前备份存档并停用旧版，旧档设置和每月支付协定不保证继承。
 
@@ -32,7 +31,7 @@
 
 Enter one offer in **Market → Quick Trade** and compare AI empires by trade acceptance. Hover over an empire for both valuations, then select it to review the offer. Leave demands empty for a gift. The last column shows bilateral relations instead of the trade opinion bonus, which usually tracks acceptance closely.
 
-**Enable one edition only.** Use **Quick Trade | 快速交易** with the vanilla market. For UI Overhaul Dynamic, load **Quick Trade | 快速交易 (UIOD)** after UIOD, without the vanilla edition. Subscribe through the Workshop or put the chosen mod folder and matching `.mod` file in `Documents/Paradox Interactive/Stellaris/mod/`. No Python required. Other mods replacing `interface/market_view.gui` may conflict. Back up saves and disable the old edition before upgrading; previous settings and ongoing deals may not carry over.
+**Enable one edition only.** Use **Quick Trade | 快速交易** with the vanilla market. For UI Overhaul Dynamic, load **Quick Trade | 快速交易 (UI Overhaul Dynamic)** after UIOD, without the vanilla edition. Subscribe through the Workshop or put the chosen mod folder and matching `.mod` file in `Documents/Paradox Interactive/Stellaris/mod/`. No Python required. Other mods replacing `interface/market_view.gui` may conflict. Back up saves and disable the old edition before upgrading; previous settings and ongoing deals may not carry over.
 
 Open **Edicts → Quick Trade: Control Panel** to choose **View only** (default), **Instant Transfer**, or **Instant Transfer and Monthly Transfer**. Toggle the edict off and on to reopen settings without resetting your choice. Transfers require confirmation. Instant transfers deduct the full amount even if storage overflows.
 

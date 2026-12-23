@@ -91,6 +91,11 @@ class Trial:
 
     def test(self, body, cur, prev, join=all):
         def one(k, v):
+            if k=='qt_offer_allowed':return self.test(self.fx[k],cur,prev)==(v=='yes')
+            if k=='exists' and v=='overlord':return hasattr(cur,'overlord')
+            if k=='overlord':return self.test(v,cur.overlord,cur)
+            if k in ('resource_expenses_compare','resource_revenue_compare'):
+                d=fields(v);return (k,d['category'],d['resource']) in cur.flags
             if k == 'check_variable':
                 (_, _, name), (label, op, amount) = v
                 assert label == 'value'
@@ -109,7 +114,7 @@ class Trial:
                 return cur is self.scope(v, cur, prev)
             if k in ('qt_relations', 'qt_eligible', 'always', 'is_ai', 'is_nomadic', 'is_wilderness_empire'):
                 value = {'qt_relations': self.relations, 'qt_eligible': self.eligible,
-                         'always': True, 'is_ai': cur is self.ai, 'is_nomadic': False,
+                         'always': True, 'is_ai': cur is self.ai, 'is_nomadic': 'nomad' in cur.flags,
                          'is_wilderness_empire': False}[k]
                 return value == (v == 'yes')
             return self.test(v, self.scope(k, cur, prev), cur)
@@ -295,6 +300,19 @@ def reject(t, label):
 
 
 def commits(fx):
+    for player_subject in (True,False):
+        for gift in (True,False):
+            t=proposal(fx,gift=gift);assert t.player.var['qt_pending']==1
+            sub,lord=(t.player,t.ai) if player_subject else (t.ai,t.player)
+            sub.overlord=lord;sub.flags.add(('resource_expenses_compare','subject_tax','energy'))
+            reject(t,'new basic tax blocks food at confirmation')
+    for side in ('g','r'):
+        t=proposal(fx);v=t.player.var
+        v['qt_'+side+'_minerals']=v['qt_contact_'+side+'_minerals']=1
+        t.call('qt_prepare');assert v['qt_pending']==1
+        (t.player if side=='g' else t.ai).flags.add('nomad')
+        reject(t,'nomadic seller at confirmation')
+    print('OK: recheck new agreement and nomadic supplier before settlement')
     # Control the accepted valuation separately: a mixed gift can have a
     # worthless full-stock component while the other resource carries value.
     for is_gift in (False,True):
@@ -445,6 +463,7 @@ def main():
     path = out / 'common/scripted_effects/qt_settle.txt'
     audit(out)
     fx = fields(parse(path.read_text(encoding='utf-8-sig')))
+    fx.update(fields(parse((out/'common/scripted_triggers/qt_offer.txt').read_text(encoding='utf-8'))))
     assert 'export_resource_maximum_to_variable' not in str(fx['qt_spot_check'])
     def messages(lang):
         raw=(out/f'localisation/{lang}/qt_l_{lang}.yml').read_text(encoding='utf-8-sig')

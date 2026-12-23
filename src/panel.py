@@ -89,7 +89,7 @@ def generate(b):
                     if sign=='sub':action+=b.cond(ck(k,'<',0),op(k,0))
                     nodes.append(button(k+'_'+icon,' ',x+offset,y,'qt_'+icon,action+update,extra='size = { x = 32 y = 26 }',tip=tip))
             for na in (0,1):
-                label='§Y'+value(k)+'§!' if not na else '§Y'+value(k)+'§! §L不可用§!'
+                label='§Y'+value(k)+'§!' if not na else '§Y'+value(k)+'§! §L无市价§!'
                 put(k+'_v'+str(na),label,x+258,y,114,gate=ck('na_'+k,'=',na))
     for j,(k,label) in enumerate([('sell','市场卖出可得'),('buy','市场买入需付'),('net','差额')]):
         if j:bg('rule'+k,18+j*355,459,1,26,'GFX_qt_rule')
@@ -99,6 +99,7 @@ def generate(b):
     option('refresh','action',action='qt_first = yes\n')
     import live
     scroll=[]
+    loc.update(qt_rel_plus='（+',qt_rel_open='（')
     for n in range(1,b.LIMIT+1):
         i=str(n);key='row'+i
         loc['qt_tip'+i]=f'§S我方总计提供：§!{b.var("gets"+i)}\\n§S对方总计提供：§!{b.var("gives"+i)}'
@@ -109,8 +110,13 @@ def generate(b):
             if not yes:shown+='OR = { '+ck('score'+i,'<',0)+ck('sumr','>',0)+' }'
             cells.append(cell(key+'s'+str(yes),('§G+' if yes else '§R')+value('score'+i)+'§!',620,1,172,gate=shown))
         cells.append(cell(key+'zero','$GIFT$',620,1,172,gate=occupied+ck('sumr','=',0)+ck('score'+i,'=',0)))
+        sign='QtRelOpen'+i
+        positive='is_variable_set = qt_bilateral'+i+' '+ck('bilateral'+i,'>',0)
+        script_loc.append(b.block('defined_text',f'name = {sign}\nrandom = no\n'+
+            b.block('text',b.block('trigger',positive)+'localization_key = qt_rel_plus')+'default = qt_rel_open'))
+        total=f'[{sign}]'+value('bilateral'+i)+'）'
         for index,level in enumerate(b.LEVELS):
-            cells.append(cell(key+level,'$OPINION_'+level.upper()+'$',838,1,155,
+            cells.append(cell(key+level,'$OPINION_'+level.upper()+'$'+total,809,1,213,
                               gate=occupied+ck('relation'+i,'=',index)))
         # Only actual country rows scroll. The native event options stay
         # in a separate footer, never in the wheel's item sequence.
@@ -140,7 +146,7 @@ def generate(b):
     first_gate=ck('page','>',1)
     first_gate+=ck('count','<=',b.LIMIT)
     option('first','action',first_gate,'qt_first = yes\n')
-    for i,label in enumerate(('无匹配帝国','我方库存不足','游牧：不能提供能量币','资源不可用')):
+    for i,label in enumerate(('无匹配帝国','我方库存不足','游牧：不能提供能量币或矿物','资源不可用')):
         gate=ck('dirty','=',0)+ck('error','=',i)
         if not i:gate+=ck('count','=',0)+ck('sumg','>',0)
         put('notice'+str(i),label,365,597,370,gate=gate)
