@@ -34,7 +34,6 @@ def event(b, script_loc):
  picture = GFX_evt_galactic_market
  is_triggered_only = yes
  trigger = { is_ai = no }
- option = { name = qt_close }
 '''
     for i in range(3):
         # An old quote must never become an authorization to pay after a switch.

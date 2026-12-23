@@ -490,7 +490,9 @@ def main():
     assert zh['qt_mode1']=='单次支付' and zh['qt_mode2']=='§R单次支付与每月支付§!'
     assert fields(fields(edict['effect'])['country_event'])['id']=='quick_trade.4'
     events={dict((a,c) for a,_,c in v)['id']:v for k,_,v in parse((out/'events/qt_events.txt').read_text(encoding="utf-8")) if k=='country_event'}
-    modes={fields(o)['name']:fields(o)['hidden_effect'] for k,_,o in events['quick_trade.4'] if k=='option' and fields(o)['name']!='qt_close'}
+    options=[fields(o) for k,_,o in events['quick_trade.4'] if k=='option']
+    assert [o['name'] for o in options]==['qt_mode0','qt_mode1','qt_mode2']
+    modes={o['name']:o['hidden_effect'] for o in options}
     assert [(fields(o)['name'],fields(o)['custom_tooltip']) for k,_,o in events['quick_trade.4'] if k=='option' and 'custom_tooltip' in fields(o)]==[('qt_mode2','qt_mode2_tip')]
     for mode in (None,0,1,2,99):
         for monthly in (0,1):

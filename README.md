@@ -1,6 +1,6 @@
 # Quick Trade | 快速交易
 
-**0.4.4 · Stellaris v4.6.* · 简体中文 / English**
+**0.4.5 · Stellaris v4.6.* · 简体中文 / English**
 
 在市场输入一次资源提案，按贸易接受度比较各 AI 帝国，再点选帝国查看报价。默认仅查看，不会自动成交。
 
@@ -16,8 +16,8 @@
 
 | 市场界面 | 模组与加载顺序 | 手动安装包 |
 | --- | --- | --- |
-| 原版 | Quick Trade \| 快速交易 | `quick_trade-0.4.4.zip` |
-| UIOD | UI Overhaul Dynamic → Quick Trade \| 快速交易 (UI Overhaul Dynamic) | `quick_trade_uiod-0.4.4.zip` |
+| 原版 | Quick Trade \| 快速交易 | `quick_trade-0.4.5.zip` |
+| UIOD | UI Overhaul Dynamic → Quick Trade \| 快速交易 (UI Overhaul Dynamic) | `quick_trade_uiod-0.4.5.zip` |
 
 手动安装时，将压缩包中的模组目录及同名 `.mod` 文件放入 `文档/Paradox Interactive/Stellaris/mod/`。其他改写 `interface/market_view.gui` 的模组可能冲突。升级前备份存档并停用旧版，旧档设置和每月支付协定不保证继承。
 
