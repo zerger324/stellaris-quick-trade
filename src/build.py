@@ -4,7 +4,7 @@ import os, re, sys
 import paths, shutil
 import eligibility, formula
 BASE=paths.ROOT/'assets'
-VERSION='0.4.5'
+VERSION='0.4.6'
 LEVELS=('terrible','poor','neutral','good','excellent')
 VIEWER='event_target:qt_viewer'
 UIOD=os.environ.get('QUICK_TRADE_TARGET')=='uiod'

@@ -2,7 +2,7 @@ guiTypes = {
  containerWindowType = {
   name = "qt_window"
   orientation = center origo = center moveable = yes clipping = yes
-  size = { width = 1100 height = 876 }
+  size = { width = 1280 height = 876 }
   background = { name = "background" quadTextureSprite = "GFX_qt_window" }
   # Required host bindings. The engine rewrites heading; our title has its own key.
   instantTextBoxType = { name = "heading" position = { x = -2000 y = 0 } maxWidth = 1 maxHeight = 1 font = "cg_16b" }
@@ -39,12 +39,12 @@ guiTypes = {
    instantTextBoxType = { name = "their_opinion" font = "cg_16b" maxWidth = 1 maxHeight = 1 }
   }
   # QT_FIXED
-  buttonType = { name = "close" position = { x = 1056 y = 12 } quadTextureSprite = "GFX_main_close_button" clicksound = "back_click" }
+  buttonType = { name = "close" position = { x = 1236 y = 12 } quadTextureSprite = "GFX_main_close_button" clicksound = "back_click" }
   containerWindowType = {
-   name = "EVENT_DIPLO" position = { x = 26 y = 533 } size = { width = 1048 height = 324 }
+   name = "EVENT_DIPLO" position = { x = 26 y = 807 } size = { width = 1228 height = 49 }
    instantTextBoxType = { name = "action_title" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
    instantTextBoxType = { name = "action_desc" position = { x = -2000 y = 0 } font = "cg_16b" maxWidth = 1 maxHeight = 1 }
-   listboxType = { name = "option_list" position = { x = 0 y = 0 } size = { x = 1048 y = 324 } backGround = "" spacing = 0 scrollbartype = "standardlistbox_slider" borderSize = { x = 0 y = 0 } }
+   listboxType = { name = "option_list" position = { x = 0 y = 0 } size = { x = 1228 y = 49 } backGround = "" spacing = 0 scrollbartype = "standardlistbox_slider" borderSize = { x = 0 y = 0 } }
   }
   # QT_OVERLAY
  }

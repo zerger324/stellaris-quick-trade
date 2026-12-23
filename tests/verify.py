@@ -331,7 +331,7 @@ q=session.scan([peer],market_sell_alloys=0)
 assert q['qt_na_g_alloys'] and q['qt_sell']==0 and q['qt_buy']==40
 print('OK: domestic 1000 alloys, current-country market transition, unavailable prices and monthly quotes')
 assert not re.search('性格|仓储|稀释|意愿|已排除|上限|名义增量|波动|计入|系数|权重|衰减',loc)
-assert ('x = 1048 y = 49' if PROBE else 'x = 1048 y = 324') in g and 'standardlistbox_slider' in g
+assert ('x = 1228 y = 49' if PROBE else 'x = 1228 y = 324') in g and 'standardlistbox_slider' in g
 assert re.search(r'name = "alien_message"[^\n]*scrollbartype = "standardtext_slider"',g)
 assert not re.search(r'\bbase\s*=\s*value:',text('common/script_values/qt_formula_values.txt'))
 assert {k for k in fx if not k.startswith(('qt_mc_','qt_contract_'))} - {'qt_prepare','qt_commit','qt_validate','qt_payment_check','qt_spot_check','qt_payment_apply','qt_release','qt_reward'}=={'qt_evaluate','qt_market','qt_scan','qt_init','qt_clear','qt_first','qt_insert'} | ({'qt_roster','qt_edit'} if LIVE else set()) | ({'qt_requote','qt_copy_draft'} if PROBE else set())
@@ -367,7 +367,7 @@ for n,give,ask in [(11,100,0),(10,100,9),(1,1,0),(2,0,10),(0,0,0),(41,200,0)]:
     if n==41:assert 'qt_next' in keys
 if PROBE:
     assert 'verticalScrollbar = "right_vertical_slider_s"' in g and 'smooth_scrolling = yes' in g
-    assert 'x = 26 y = 807' in g and 'width = 1048 height = 270' in g
+    assert 'x = 26 y = 807' in g and 'width = 1228 height = 270' in g
     assert all(fields(o)['name'] in ('qt_close','qt_refresh','qt_next','qt_first') for o in options)
     print('OK: independent ten-row scroll area and fixed native footer')
 else:print('OK: one native option per country, ten initial rows + refresh')
@@ -403,20 +403,23 @@ for k,box in rectangles(g):
     x,y,w,h=box
     if PROBE and k.startswith('qt_ui_row'):
         idx=int(re.match(r'qt_ui_row(\d+)',k)[1])-1
-        assert 27*idx<=y and y+h<=27*(idx+1) and x+w<=1024
-        if k.endswith('label'):assert x==0 and y==27*idx and w==1024
+        assert 27*idx<=y and y+h<=27*(idx+1) and x+w<=1204
+        if k.endswith('label'):assert x==0 and y==27*idx and w==1204
         continue
-    assert x>=0 and y>=0 and x+w<=1100 and y+h<=876,(k,box)
+    assert x>=0 and y>=0 and x+w<=1280 and y+h<=876,(k,box)
     if PROBE and k in ('qt_ui_more','qt_ui_home'):assert x>=680 and 807<=y and y+h<=856
     elif k.startswith('qt_ui_notice'):assert 562<=y and y+h<=852
     elif k in rects:assert y+h<=533,(k,box)
-    else:assert x+w<=1024 and y+h<=heights['qt_gui_row1'],(k,box)
+    else:assert x+w<=1204 and y+h<=heights['qt_gui_row1'],(k,box)
 for side in 'gr':
     for r in RES:
         for action in ('v0','v1'):
             k=f'qt_ui_{side}_{r}_{action}';assert k in rects
-            assert (rects[k][0]<550)==(side=='g')
+            assert (rects[k][0]<640)==(side=='g')
         base=f'qt_ui_{side}_{r}_';vx,vy,vw,_=rects[base+'v0']
+        label_x=33+(628 if side=='r' else 0)
+        assert f'name = "qt_res_{side}_{r}" text = "qt_res_{side}_{r}" position = {{ x = {label_x} y = {vy+3} }} font = "cg_16b" maxWidth = 202' in g
+        assert label_x+202+7==rects[base+'sub1000'][0]
         for sign,mark,direction in [('add','+',1),('sub','−',-1)]:
             for level,amount in enumerate((1,10,100,1000)):
                 icon=sign+str(amount);name=base+icon

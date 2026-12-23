@@ -475,7 +475,13 @@ def main():
         assert not re.search('[\u3400-\u9fff]',text),key
         tokens=r'\[[^\]]+\]|\$[^$]+\$|£[^£]+£|§.|\\n'
         assert re.findall(tokens,text)==re.findall(tokens,zh[key]),key
-    print('OK: bilingual strings and identical runtime bindings:',len(en))
+    for lang,title in [('french','Commerce rapide'),('russian','Быстрая торговля'),('spanish','Comercio rápido')]:
+        translated=messages(lang)
+        assert translated.keys()==zh.keys() and translated['qt_title']==title
+        for key,value in translated.items():
+            assert re.findall(tokens,value)==re.findall(tokens,en[key]),(lang,key)
+            assert not re.search('[一-鿿]',value),(lang,key)
+    print('OK: five languages and identical runtime bindings:',len(en))
     payments(fx)
     rewards(fx)
     panel = fields(parse((path.parent / 'qt_panel.txt').read_text(encoding='utf-8-sig')))
